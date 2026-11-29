@@ -18,6 +18,8 @@ This repository is a deliberately isolated showcase. It demonstrates the archite
 
 - dependency-inverted LLM and publisher adapters;
 - an explicit human approval boundary;
+- separate states for failed, pending and confirmed delivery;
+- receipt reconciliation that does not send the publication again;
 - partial-failure handling for multi-channel publishing;
 - correlated workflow tracing;
 - deterministic local adapters that need no API keys;
@@ -59,6 +61,23 @@ python -m griffinai.demo
 ```
 
 The demo uses deterministic local adapters and never accesses the network.
+One simulated channel confirms immediately. The other accepts the send but only
+returns a receipt on the second check. Rechecking the confirmed result does not
+send or record the publication again:
+
+```text
+status=awaiting_confirmation
+receipt_check=1 status=awaiting_confirmation sends=1
+receipt_check=2 status=published sends=1
+receipt_check=3 status=published sends=1
+```
+
+An empty or mismatched receipt is not proof of delivery, and a timeout is not
+proof of failure. `ReceiptLookup` can only query existing deliveries; the
+demo's reconciliation path never invokes `Publisher.publish`.
+The demo keeps its checkpoints in memory for one run. It does not promise
+exactly-once delivery across restarts or concurrent workers; those cases
+would need durable state and provider-specific guarantees.
 
 ## Tests
 
@@ -66,7 +85,7 @@ The demo uses deterministic local adapters and never accesses the network.
 python -m unittest discover -s tests -v
 ```
 
-The tests cover successful publishing, human rejection and isolated provider failure.
+The tests cover successful publishing, human rejection, isolated provider failure, delayed confirmation, timeouts, and ambiguous receipts.
 
 ## Repository boundaries
 

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Protocol
 
-from .domain import ContentBrief, Draft, PublishResult
+from .domain import ContentBrief, Draft, PendingPublication, PublishResult
 
 
 class TextGenerator(Protocol):
@@ -17,7 +17,13 @@ class Publisher(Protocol):
     @property
     def channel(self) -> str: ...
 
-    def publish(self, draft: Draft) -> PublishResult: ...
+    def publish(self, draft: Draft) -> PublishResult | PendingPublication: ...
+
+
+class ReceiptLookup(Protocol):
+    def lookup_receipt(self, lookup_id: str) -> PublishResult | None:
+        """Look up an existing publication; must not send or create one."""
+        ...
 
 
 class TraceSink(Protocol):

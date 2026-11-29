@@ -10,6 +10,7 @@ class DraftStatus(StrEnum):
     GENERATED = "generated"
     APPROVED = "approved"
     REJECTED = "rejected"
+    AWAITING_CONFIRMATION = "awaiting_confirmation"
     PUBLISHED = "published"
     PARTIALLY_PUBLISHED = "partially_published"
 
@@ -42,9 +43,17 @@ class PublishResult:
     external_id: str
 
 
+@dataclass(frozen=True, slots=True)
+class PendingPublication:
+    """A delivery may have occurred, but its final receipt is not confirmed."""
+
+    lookup_id: str
+
+
 @dataclass(slots=True)
 class PipelineResult:
     draft: Draft
     publications: list[PublishResult] = field(default_factory=list)
     errors: dict[str, str] = field(default_factory=dict)
 
+    pending: dict[str, PendingPublication] = field(default_factory=dict)
